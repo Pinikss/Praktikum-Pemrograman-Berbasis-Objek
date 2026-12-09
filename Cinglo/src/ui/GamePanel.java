@@ -12,6 +12,7 @@ import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.net.URL;
+import java.util.List;
 import javax.swing.ImageIcon;
 import javax.swing.JButton;
 import javax.swing.JPanel;
@@ -126,10 +127,28 @@ public class GamePanel extends JPanel {
     }
 
     private void resetGiliran() {
-        Kucing aktif = getKucingAktif();
-        if (aktif != null) {
-            aktif.setPosisi(150, 420);
-            aktif.setSedangTerbang(false);
+        Level level = pengelolaPermainan.getLevelSaatIni();
+        if (level == null) {
+            return;
+        }
+
+        List<Kucing> daftarKucing = level.getDaftarKucing();
+        int posisiAntreanX = 110;
+        int jarakAntarKucing = 40;
+        int yTanah = 430;
+
+        for (int i = indeksKucingAktif; i < daftarKucing.size(); i++) {
+            Kucing kucing = daftarKucing.get(i);
+            kucing.setSedangTerbang(false);
+
+            if (i == indeksKucingAktif) {
+                // Kucing yang sedang giliran naik ke papan pegas
+                kucing.setPosisi(150, 420);
+            } else {
+                // Kucing berikutnya berbaris mundur ke kiri
+                kucing.setPosisi(posisiAntreanX, yTanah);
+                posisiAntreanX -= jarakAntarKucing;
+            }
         }
     }
 
@@ -196,15 +215,15 @@ public class GamePanel extends JPanel {
         super.paintComponent(g);
 
         if (backgroundImg != null) {
-            g.drawImage(backgroundImg, 0, 0, getWidth(), getHeight(), null);
+            g.drawImage(backgroundImg, 0, -25, getWidth(), getHeight(), null);
         } else {
             g.setColor(new Color(185, 225, 250));
             g.fillRect(0, 0, getWidth(), getHeight());
         }
 
         // Gambar tanah
-        g.setColor(new Color(95, 165, 75));
-        g.fillRect(0, 450, getWidth(), getHeight() - 450);
+        g.setColor(new Color(57, 57, 57));
+        g.fillRect(0, 650, getWidth(), getHeight() - 450);
 
         // Gambar papan pegas
         g.setColor(new Color(120, 70, 30));
@@ -251,7 +270,7 @@ public class GamePanel extends JPanel {
         double ySim = aktif.getPosisiY();
         double gravitasi = 0.35;
 
-        g2.setColor(new Color(255, 255, 255, 210));
+        g2.setColor(new Color(255, 255, 255, 255));
         int jumlahTitik = 28;
         int langkahPerTitik = 3;
 

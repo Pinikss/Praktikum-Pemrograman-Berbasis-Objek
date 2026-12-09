@@ -9,7 +9,7 @@ public class KucingHitam extends Kucing {
 
     @Override
     public void gunakanKemampuanKhusus() {
-        this.vx *= 1.5;
+        this.vx += 15;
         this.vy *= 0.8;
     }
 

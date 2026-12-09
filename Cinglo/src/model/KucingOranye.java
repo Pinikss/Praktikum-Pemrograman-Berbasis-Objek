@@ -9,8 +9,7 @@ public class KucingOranye extends Kucing {
 
     @Override
     public void gunakanKemampuanKhusus() {
-        this.vx *= 1.2;
-        this.kekuatanBenturan += 15.0;
+        
     }
 
     @Override

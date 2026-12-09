@@ -22,7 +22,7 @@ public class Tikus extends ObjekPenghancur {
         if (hancur) {
             return;
         }
-        int ukuran = 36;
+        int ukuran = 50;
         int drawX = (int) posisiX - ukuran / 2;
         int drawY = (int) posisiY - ukuran / 2;
 
