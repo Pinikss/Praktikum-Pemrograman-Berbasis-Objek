@@ -1,0 +1,14 @@
+# Folder hasil build / kompilasi
+build/
+dist/
+target/
+out/
+
+# File sistem & environment
+.env
+.DS_Store
+Thumbs.db
+
+# Folder IDE
+.vscode/
+.idea/
