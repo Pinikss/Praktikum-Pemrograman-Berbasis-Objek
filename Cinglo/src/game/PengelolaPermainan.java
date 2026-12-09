@@ -1,34 +1,56 @@
 package game;
 
-import java.util.function.Supplier;
-
 public class PengelolaPermainan {
     private Level levelSaatIni;
     private PengelolaSkor pengelolaSkor;
-    private Supplier<Level> pembuatLevelAwal;
-    private boolean sedangBerjalan;
+    private int nomorLevelSaatIni;
+    private static final int TOTAL_LEVEL = 2;
 
-    public PengelolaPermainan(Supplier<Level> pembuatLevelAwal) {
+    public PengelolaPermainan() {
         this.pengelolaSkor = new PengelolaSkor();
-        this.pembuatLevelAwal = pembuatLevelAwal;
-        this.sedangBerjalan = false;
+        this.nomorLevelSaatIni = 1;
     }
 
     public void mulaiPermainan() {
-        this.sedangBerjalan = true;
-        this.pengelolaSkor.resetSkor();
-        if (pembuatLevelAwal != null) {
-            this.levelSaatIni = pembuatLevelAwal.get();
-            this.levelSaatIni.mulaiLevel();
+        this.nomorLevelSaatIni = 1;
+        this.levelSaatIni = Level.buatLevel(nomorLevelSaatIni);
+        this.levelSaatIni.mulaiLevel();
+    }
+
+    // Dipanggil setiap kali giliran lontaran kucing selesai di panel Swing
+    public void evaluasiStatusLevel(int indeksKucingAktif) {
+        if (levelSaatIni == null) {
+            return;
+        }
+
+        if (levelSaatIni.periksaPenyelesaian()) {
+            // Semua Tikus di level ini kalah -> cek lanjut level atau tamat
+            switch (nomorLevelSaatIni) {
+                case 1:
+                    nomorLevelSaatIni++;
+                    levelSaatIni = Level.buatLevel(nomorLevelSaatIni);
+                    levelSaatIni.mulaiLevel();
+                    break;
+
+                case 2:
+                default:
+                    akhiriPermainan();
+                    break;
+            }
+        } else if (indeksKucingAktif >= levelSaatIni.getDaftarKucing().size()) {
+            // Kucing sudah habis tapi masih ada Tikus bertahan -> ulang level saat ini
+            ulangPermainan();
         }
     }
 
-    public void akhiriPermainan() {
-        this.sedangBerjalan = false;
+    public void ulangPermainan() {
+        // Mengulang level yang sedang dimainkan tanpa reset ke level 1
+        this.levelSaatIni = Level.buatLevel(nomorLevelSaatIni);
+        this.levelSaatIni.mulaiLevel();
     }
 
-    public void ulangPermainan() {
-        mulaiPermainan();
+    public void akhiriPermainan() {
+        System.out.println("Permainan Selesai! Total Skor: " + pengelolaSkor.ambilSkor());
     }
 
     public Level getLevelSaatIni() {
@@ -39,7 +61,7 @@ public class PengelolaPermainan {
         return pengelolaSkor;
     }
 
-    public boolean isSedangBerjalan() {
-        return sedangBerjalan;
+    public int getNomorLevelSaatIni() {
+        return nomorLevelSaatIni;
     }
 }

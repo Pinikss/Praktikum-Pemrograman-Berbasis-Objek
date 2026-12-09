@@ -6,7 +6,9 @@ import game.PengelolaPermainan;
 import java.awt.Color;
 import java.awt.Font;
 import java.awt.Graphics;
+import java.awt.Graphics2D;
 import java.awt.Image;
+import java.awt.RenderingHints;
 import java.awt.event.KeyAdapter;
 import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
@@ -19,13 +21,12 @@ import javax.swing.JPanel;
 import javax.swing.Timer;
 import model.Kucing;
 import model.ObjekPenghancur;
-import java.awt.Graphics2D;
-import java.awt.RenderingHints;
 
 public class GamePanel extends JPanel {
     private PengelolaPermainan pengelolaPermainan;
     private PapanPegas papanPegas;
     private int indeksKucingAktif = 0;
+    private int levelTerakhir = -1;
     private Image backgroundImg;
     private String statusPesan = "Arahkan sudut & kekuatan, lalu tekan SPASI / Klik Lontar! (F = Skill Kucing)";
     private JButton tombolLontar;
@@ -45,7 +46,7 @@ public class GamePanel extends JPanel {
         setupKontrolTombol();
         setupInputKeyboard();
         setupInputMouse();
-        resetGiliran();
+        sinkronkanLevelDanGiliran();
 
         Timer timer = new Timer(16, e -> updateGame());
         timer.start();
@@ -65,8 +66,9 @@ public class GamePanel extends JPanel {
         tombolUlang.addActionListener(e -> {
             pengelolaPermainan.ulangPermainan();
             indeksKucingAktif = 0;
+            levelTerakhir = pengelolaPermainan.getNomorLevelSaatIni();
             resetGiliran();
-            statusPesan = "Permainan diulang! Hancurkan semua blok dan tikus.";
+            statusPesan = "Level " + pengelolaPermainan.getNomorLevelSaatIni() + " diulang! Hancurkan semua tikus.";
             requestFocusInWindow();
         });
         add(tombolUlang);
@@ -104,7 +106,6 @@ public class GamePanel extends JPanel {
                     aktif.gunakanKemampuan();
                     statusPesan = aktif.getNama() + " mengaktifkan skill!";
                 } else {
-                    // Hitung sudut dan kekuatan berdasarkan posisi klik dari papan pegas (150, 420)
                     double dx = e.getX() - 150.0;
                     double dy = 420.0 - e.getY();
                     double sudutBaru = Math.toDegrees(Math.atan2(Math.max(5, dy), Math.max(10, dx)));
@@ -126,6 +127,15 @@ public class GamePanel extends JPanel {
         return level.getDaftarKucing().get(indeksKucingAktif);
     }
 
+    private void sinkronkanLevelDanGiliran() {
+        int levelSekarang = pengelolaPermainan.getNomorLevelSaatIni();
+        if (levelSekarang != levelTerakhir) {
+            levelTerakhir = levelSekarang;
+            indeksKucingAktif = 0;
+        }
+        resetGiliran();
+    }
+
     private void resetGiliran() {
         Level level = pengelolaPermainan.getLevelSaatIni();
         if (level == null) {
@@ -142,10 +152,8 @@ public class GamePanel extends JPanel {
             kucing.setSedangTerbang(false);
 
             if (i == indeksKucingAktif) {
-                // Kucing yang sedang giliran naik ke papan pegas
                 kucing.setPosisi(150, 420);
             } else {
-                // Kucing berikutnya berbaris mundur ke kiri
                 kucing.setPosisi(posisiAntreanX, yTanah);
                 posisiAntreanX -= jarakAntarKucing;
             }
@@ -154,7 +162,7 @@ public class GamePanel extends JPanel {
 
     private void lontarkanKucingSaatIni() {
         Kucing aktif = getKucingAktif();
-        if (aktif != null && !aktif.isSedangTerbang() && pengelolaPermainan.isSedangBerjalan()) {
+        if (aktif != null && !aktif.isSedangTerbang()) {
             papanPegas.lontarkan(aktif);
             statusPesan = aktif.getNama() + " meluncur! Tekan F atau klik layar untuk skill.";
         }
@@ -162,7 +170,7 @@ public class GamePanel extends JPanel {
 
     private void updateGame() {
         Level level = pengelolaPermainan.getLevelSaatIni();
-        if (level == null || !pengelolaPermainan.isSedangBerjalan()) {
+        if (level == null) {
             repaint();
             return;
         }
@@ -186,23 +194,31 @@ public class GamePanel extends JPanel {
                 }
             }
 
-            // Keluar batas layar atau menyentuh tanah
             if (aktif.getPosisiY() >= 450 || aktif.getPosisiX() > getWidth() + 40) {
                 aktif.setSedangTerbang(false);
             }
 
             if (!aktif.isSedangTerbang()) {
-                if (level.periksaPenyelesaian()) {
-                    pengelolaPermainan.akhiriPermainan();
-                    statusPesan = "MENANG! Semua target & tikus berhasil dihancurkan!";
+                int levelSebelum = pengelolaPermainan.getNomorLevelSaatIni();
+                boolean selesaiSebelum = level.periksaPenyelesaian();
+
+                indeksKucingAktif++;
+                pengelolaPermainan.evaluasiStatusLevel(indeksKucingAktif);
+
+                int levelSesudah = pengelolaPermainan.getNomorLevelSaatIni();
+                if (levelSesudah != levelSebelum) {
+                    indeksKucingAktif = 0;
+                    levelTerakhir = levelSesudah;
+                    resetGiliran();
+                    statusPesan = "Level " + levelSebelum + " selesai! Lanjut ke Level " + levelSesudah + ".";
+                } else if (selesaiSebelum) {
+                    statusPesan = "Selamat! Semua level selesai. Skor akhir: " + pengelolaPermainan.getPengelolaSkor().ambilSkor();
+                } else if (indeksKucingAktif >= pengelolaPermainan.getLevelSaatIni().getDaftarKucing().size()) {
+                    indeksKucingAktif = 0;
+                    resetGiliran();
+                    statusPesan = "Kucing habis! Level " + levelSesudah + " diulang otomatis.";
                 } else {
-                    indeksKucingAktif++;
-                    if (indeksKucingAktif < level.getDaftarKucing().size()) {
-                        resetGiliran();
-                    } else {
-                        pengelolaPermainan.akhiriPermainan();
-                        statusPesan = "KALAH! Kucing habis. Klik Ulangi untuk mencoba lagi.";
-                    }
+                    resetGiliran();
                 }
             }
         }
@@ -228,7 +244,7 @@ public class GamePanel extends JPanel {
         // Gambar papan pegas
         g.setColor(new Color(120, 70, 30));
         g.fillRect(142, 420, 16, 30);
-        
+
         Graphics2D g2 = (Graphics2D) g;
         g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 
@@ -244,24 +260,23 @@ public class GamePanel extends JPanel {
             }
         }
 
-        // HUD Skor & Informasi
+        // HUD Skor, Level & Informasi
         g.setColor(Color.BLACK);
         g.setFont(new Font("SansSerif", Font.BOLD, 15));
+        g.drawString("Level: " + pengelolaPermainan.getNomorLevelSaatIni(), 640, 38);
         g.drawString("Skor: " + pengelolaPermainan.getPengelolaSkor().ambilSkor(), 750, 38);
         g.drawString(String.format("Sudut: %.0f° | Kekuatan: %.1f", papanPegas.getSudut(), papanPegas.getKekuatan()), 250, 38);
 
         g.setFont(new Font("SansSerif", Font.PLAIN, 13));
         g.drawString(statusPesan, 20, 480);
     }
-    
+
     private void gambarPreviewLintasan(Graphics2D g2) {
         Kucing aktif = getKucingAktif();
-        if (aktif == null || aktif.isSedangTerbang() || !pengelolaPermainan.isSedangBerjalan()) {
+        if (aktif == null || aktif.isSedangTerbang()) {
             return;
         }
 
-        // Samakan perhitungan laju awal dengan logika Kucing.lontarkan(...)
-        // Catatan: kecepatan dasar tiap subclass Kucing bisa diakses via getter getKecepatan()
         double radian = Math.toRadians(papanPegas.getSudut());
         double laju = papanPegas.getKekuatan() * aktif.getKecepatan();
         double vxSim = laju * Math.cos(radian);
@@ -285,7 +300,6 @@ public class GamePanel extends JPanel {
                 break;
             }
 
-            // Ukuran titik makin mengecil ke arah ujung lintasan
             int diameter = Math.max(4, 10 - (i / 5));
             g2.fillOval((int) xSim - diameter / 2, (int) ySim - diameter / 2, diameter, diameter);
         }

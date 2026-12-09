@@ -4,7 +4,7 @@ import java.awt.Color;
 
 public class BalokBatu extends ObjekPenghancur {
     public BalokBatu(double posisiX, double posisiY) {
-        super("Balok Batu", posisiX, posisiY, 120.0, 350, "/images/balok_batu.png");
+        super("Balok Batu", posisiX, posisiY, 100.0, 350, "/images/balok_batu.png");
     }
 
     @Override
